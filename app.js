@@ -9,6 +9,10 @@ function skolKlar(pct) {
   try { if (window.skolappar && skolappar.event) skolappar.event('round_done', Math.max(0, Math.min(100, Math.round(pct)))); } catch (e) {}
 }
 
+/* Skolappars kodsnutt: rapportera omgångar */
+function skolStart() { try { window.skolappar?.event('round_start'); } catch (e) {} }
+function skolNiva(n) { try { window.skolappar?.event('level', Math.max(1, Math.min(50, Math.round(n)))); } catch (e) {} }
+
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const DPR = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -375,6 +379,7 @@ function drawOptions(L) {
 function randInt(n) { return Math.floor(Math.random() * n); }
 
 function newTask() {
+  skolStart();
   const minute = G.level >= 2 && Math.random() < 0.5 ? 30 : 0;
   let hour = 1 + randInt(12);
   for (let i = 0; i < 8 && hour === G.task.hour && minute === G.task.minute; i++) hour = 1 + randInt(12);
@@ -426,6 +431,7 @@ function solvedNow() {
   chime();
   if (G.level === 1 && G.right >= 6) {
     G.level = 2;
+    skolNiva(2);
     say('Vad duktig du är! Nu kommer halva timmar också.');
     G.celebrate = 1;
     setTimeout(() => { newTask(); }, 2200);
@@ -622,6 +628,7 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') G.drag = nul
 
 resize();
 newTask();
+skolNiva(1);
 requestAnimationFrame(draw);
 
 /* ---------- testkrokar ---------- */
