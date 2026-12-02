@@ -17,6 +17,10 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const DPR = Math.min(window.devicePixelRatio || 1, 2.5);
 let W = 0, H = 0, S_ = 1;
+/* Skolappars hemknapp (Kotten) sitter alltid uppe till vänster: 80 x 80 px innanför
+   safe area ska vara tomt. KOTTEN är hörnet plus en liten marginal. */
+const KOTTEN = 88;
+const SAFE = { left: 0, top: 0 };
 
 const BG = '#fdf3e7';
 const INK = '#4a3f39';
@@ -117,18 +121,29 @@ function resize() {
   cv.style.height = H + 'px';
   S_ = scaleNow();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  SAFE.left = parseFloat(cs.getPropertyValue('--kl-sal')) || 0;
+  SAFE.top = parseFloat(cs.getPropertyValue('--kl-sat')) || 0;
 }
 
 function layout() {
   const s = S_ = scaleNow();
   const pad = 14 * s;
-  const titleH = (H > W * 1.05 ? 54 : 46) * s;
+  let titleH = (H > W * 1.05 ? 54 : 46) * s;
   const tabH = Math.max(44, 46 * s);
-  const top = pad + titleH + tabH + 8 * s;
 
   const nTabs = MODES.length;
   const gap = 10 * s;
-  const tabW = Math.min((W - pad * 2 - gap * (nTabs - 1)) / nTabs, 230 * s);
+  const kx = KOTTEN + SAFE.left, ky = KOTTEN + SAFE.top;
+  let tabW = Math.min((W - pad * 2 - gap * (nTabs - 1)) / nTabs, 230 * s);
+  /* flikarna får inte gå in i Kottens hörn: smalare flikar (lika mycket luft på båda sidor),
+     eller på smala skärmar en egen rad under hörnet, med rubriken mitt för Kotten */
+  if (W / 2 - (tabW * nTabs + gap * (nTabs - 1)) / 2 < kx && pad + titleH < ky) {
+    const narrow = (W - kx * 2 - gap * (nTabs - 1)) / nTabs;
+    if (narrow >= 150) tabW = narrow;
+    else titleH = ky - pad;
+  }
+  const top = pad + titleH + tabH + 8 * s;
   const totalW = tabW * nTabs + gap * (nTabs - 1);
   const tabs = MODES.map((m, i) => ({
     id: m.id, label: m.label,
@@ -136,9 +151,7 @@ function layout() {
     y: pad + titleH, w: tabW, h: tabH
   }));
 
-  /* Skolappars hemknapp (Kotten) sitter nere till vänster: håll det hörnet fritt på smala skärmar */
-  const kottenSkydd = W < 560 ? 84 : 0;
-  const stage = { x: pad, y: top, w: W - pad * 2, h: H - top - pad - kottenSkydd };
+  const stage = { x: pad, y: top, w: W - pad * 2, h: H - top - pad };
   const taskH = 40 * s;
   const optH = G.mode !== 'stall' ? Math.min(186 * s, Math.max(112 * s, stage.h * 0.30)) : 0;
   const hintH = G.mode !== 'stall' ? 0 : 24 * s;
@@ -162,7 +175,7 @@ function layout() {
     }));
   }
 
-  return { s, pad, titleH, tabs, stage, clockBox, cx, cy, r, taskH, options, hintH };
+  return { s, pad, titleH, kx, tabs, stage, clockBox, cx, cy, r, taskH, options, hintH };
 }
 
 /* ---------- ritning ---------- */
@@ -207,7 +220,7 @@ function drawHeader(L) {
   const s = L.s;
   font(26 * s, 'bold');
   ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('Klockan', L.pad + 2, L.pad + L.titleH / 2);
+  ctx.fillText('Klockan', Math.max(L.pad + 2, L.kx), L.pad + L.titleH / 2);
 
   const txt = '★ ' + G.stars;
   font(20 * s, 'bold');

@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script src="https://www.skolappar.org/kotten.js" defer></script>
-<meta name="skolappar:kotten" content="bottom-left">
 <title>Klockan — lär dig tiden med Kotten</title>
 <meta name="description" content="Ställ klockan, läs vad klockan är eller hitta urtavlan som matchar siffrorna. Tid för barn 4–6 år: hela och halva timmar, dra visarna med fingret.">
 <meta property="og:type" content="website">
@@ -27,6 +26,7 @@
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fdf3e7;
     font-family:"Trebuchet MS", Verdana, sans-serif; -webkit-user-select:none; user-select:none;
     -webkit-tap-highlight-color:transparent; touch-action:none; }
+  :root { --kl-sal: env(safe-area-inset-left, 0px); --kl-sat: env(safe-area-inset-top, 0px); }
   #wrap { position:fixed; inset:0; }
   canvas { display:block; touch-action:none; }
   a.lgr22 { position:fixed; right:calc(8px + env(safe-area-inset-right)); bottom:calc(6px + env(safe-area-inset-bottom));
