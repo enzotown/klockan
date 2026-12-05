@@ -382,9 +382,8 @@ function drawOptions(L) {
 
     const rr = Math.min(o.w, o.h) * 0.36;
     const cx = o.x + o.w / 2, cy = o.y + o.h * 0.44;
-    const ha = -Math.PI / 2 + ((o.hour % 12) + o.minute / 60) * (Math.PI / 6);
-    const ma = -Math.PI / 2 + o.minute * (Math.PI / 30);
-    drawClock(cx, cy, rr, ha, ma, rr > 44, s);
+    const a = handAngles(o.hour, o.minute);
+    drawClock(cx, cy, rr, a.h, a.m, rr > 44, s);
   });
 }
 
@@ -417,6 +416,12 @@ function newTask() {
       const t = opts[i]; opts[i] = opts[j]; opts[j] = t;
     }
     G.options = opts;
+    if (G.mode === 'las') {
+      // LÄS: den stora klockan visar uppgiftens tid – direkt, utan att glida från förra tiden
+      G.hour = hour; G.minute = minute;
+      G.hourA = handAngles(hour, minute).h;
+      G.minA = handAngles(hour, minute).m;
+    }
   } else {
     // börja inte på rätt tid – barnet ska flytta visarna
     G.hour = hour === 12 ? 6 : (hour % 12) + 1;
@@ -578,9 +583,20 @@ function shortest(from, to) {
 let L_ = null;
 let last = performance.now();
 
+/* visarnas vinklar för en tid (12 = rakt upp) */
+function handAngles(hour, minute) {
+  return {
+    h: -Math.PI / 2 + ((hour % 12) + minute / 60) * (Math.PI / 6),
+    m: -Math.PI / 2 + minute * (Math.PI / 30)
+  };
+}
+
 function update() {
-  const targetH = -Math.PI / 2 + ((G.hour % 12) + G.minute / 60) * (Math.PI / 6);
-  const targetM = -Math.PI / 2 + G.minute * (Math.PI / 30);
+  /* i LÄS visar den stora klockan alltid uppgiften (inte visarna från STÄLL) */
+  if (G.mode === 'las') { G.hour = G.task.hour; G.minute = G.task.minute; }
+  const t = handAngles(G.hour, G.minute);
+  const targetH = t.h;
+  const targetM = t.m;
   G.hourA += (shortest(G.hourA, targetH) - G.hourA) * 0.28;
   G.minA += (shortest(G.minA, targetM) - G.minA) * 0.32;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - 0.045);
@@ -654,6 +670,9 @@ window.__kl = {
   hits: () => G.hits.map((h) => ({ ...h })),
   rects: () => ({ r: L_.r, cx: L_.cx, cy: L_.cy, stage: L_.stage, tabs: L_.tabs, options: L_.options }),
   setTask: (hour, minute) => { G.task = { hour, minute }; G.solved = 0; G.picked = -1; speakTask(); },
+  /* vinklarna som den stora klockan ritas med just nu, och de som tiden ska ge */
+  bigHands: () => ({ hourA: G.hourA, minA: G.minA }),
+  angles: (hour, minute) => handAngles(hour, minute),
   setLevel: (n) => { G.level = n; newTask(); },
   setHands: (hour, minute) => { G.hour = hour; G.minute = minute; },
   answer: (i) => { const o = L_.options[i]; if (!o) return; G.picked = i; const t = G.options[i]; if (t.hour === G.task.hour && t.minute === G.task.minute) solvedNow(); else wrong(); },
