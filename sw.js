@@ -1,5 +1,5 @@
 /* Klockan — service worker. Cachas bara på https (se index.html). */
-const CACHE = 'marre-klockan-v12';
+const CACHE = 'marre-klockan-v13';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'larare.html'];
 
 self.addEventListener('install', (e) => {
